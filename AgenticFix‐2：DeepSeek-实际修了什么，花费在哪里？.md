@@ -1,3 +1,7 @@
+# AgenticFix-2：DeepSeek 实际修了什么，花费在哪里？
+
+记录日期：2026-09-14，UTC+08:00。
+
 ## RUN-20260914-001：DeepSeek 实际修了什么，花费在哪里？
 
 ### 运行的版本和任务
@@ -25,15 +29,15 @@ Agent commit 和目标 base_commit 不是同一个东西。后者属于临时生
 
 以下数据来自原始 Trace，Token 是服务报告值。
 
-| 请求 | 模型选择的动作 | 输入 Token | 输出 Token | 合计 |
-| --- | --- | ---: | ---: | ---: |
-| 1 | 列目录，读取 calculator.py | 1823 | 57 | 1880 |
-| 2 | 读取 test_calculator.py、issue.md | 2147 | 71 | 2218 |
-| 3 | 精确编辑 calculator.py 的类型检查 | 2730 | 290 | 3020 |
-| 4 | 重新读取 calculator.py，运行测试 | 3079 | 52 | 3131 |
-| 5 | 获取 git_diff | 3495 | 22 | 3517 |
-| 6 | 返回完成说明 | 3801 | 121 | 3922 |
-| 总计 | | **17075** | **613** | **17688** |
+| 请求 | 工具动作 | 输入 Token | 输出 Token | 合计 | 请求耗时（秒） |
+| --- | --- | ---: | ---: | ---: | ---: |
+| 1 | list_files, read_file | 1823 | 57 | 1880 | 0.8498 |
+| 2 | read_file, read_file | 2147 | 71 | 2218 | 0.6395 |
+| 3 | edit_file | 2730 | 290 | 3020 | 1.4787 |
+| 4 | read_file, run_tests | 3079 | 52 | 3131 | 0.8694 |
+| 5 | git_diff | 3495 | 22 | 3517 | 0.7862 |
+| 6 | 返回完成说明 | 3801 | 121 | 3922 | 1.1973 |
+| 合计 | 6 次请求 | **17075** | **613** | **17688** | **5.8208** |
 
 模型发起了 8 次工具调用；Runtime 另外执行了开始时的测试，以及结束时的测试和 Diff，共 **11 次工具调用**。不能把这 11 次都算成模型主动选择的动作。
 
@@ -73,6 +77,55 @@ Agent commit 和目标 base_commit 不是同一个东西。后者属于临时生
 
 本次一次修改即成功，没有测试真实模型在错误修改后的恢复能力；一个 Calculator 示例也不能代表真实 GitHub Issue 的成功率。
 
+### 29 个用例逐项比较
+
+下表的实际返回值、异常和输入变化由本次补跑采集：使用历史归档提交 `1ad3fda9a588dfe181a119f3b7f9247de2f07d87` 中的 Calculator 源码、原 Patch 和原追加测试，不调用模型、不修改断言。补跑结果与历史汇总相同：9 失败、20 通过 → 29 通过。它不是原模型运行时自动采集的返回值日志；24 项追加测试仍属于原运行结束后的独立检查。
+
+| 用例 | 输入 `(a,b)` | 预期 | 修复前实际 | 修复后实际 | 输入被改动（前→后） | 补跑测试（前→后） |
+| --- | --- | --- | --- | --- | --- | --- |
+| 追加 test_numeric_combinations[0-0] | `[0, 0]` | 0 | 0 | 0 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[0-2] | `[2, 0]` | 2 | 2 | 2 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[0--3] | `[-3, 0]` | -3 | -3 | -3 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[0-1.25] | `[1.25, 0]` | 1.25 | TypeError | 1.25 | 否→否 | 失败→通过 |
+| 追加 test_numeric_combinations[2-0] | `[0, 2]` | 2 | 2 | 2 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[2-2] | `[2, 2]` | 4 | 4 | 4 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[2--3] | `[-3, 2]` | -1 | -1 | -1 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[2-1.25] | `[1.25, 2]` | 3.25 | TypeError | 3.25 | 否→否 | 失败→通过 |
+| 追加 test_numeric_combinations[-3-0] | `[0, -3]` | -3 | -3 | -3 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[-3-2] | `[2, -3]` | -1 | -1 | -1 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[-3--3] | `[-3, -3]` | -6 | -6 | -6 | 否→否 | 通过→通过 |
+| 追加 test_numeric_combinations[-3-1.25] | `[1.25, -3]` | -1.75 | TypeError | -1.75 | 否→否 | 失败→通过 |
+| 追加 test_numeric_combinations[1.25-0] | `[0, 1.25]` | 1.25 | TypeError | 1.25 | 否→否 | 失败→通过 |
+| 追加 test_numeric_combinations[1.25-2] | `[2, 1.25]` | 3.25 | TypeError | 3.25 | 否→否 | 失败→通过 |
+| 追加 test_numeric_combinations[1.25--3] | `[-3, 1.25]` | -1.75 | TypeError | -1.75 | 否→否 | 失败→通过 |
+| 追加 test_numeric_combinations[1.25-1.25] | `[1.25, 1.25]` | 2.5 | TypeError | 2.5 | 否→否 | 失败→通过 |
+| 追加 test_reject_non_numeric[False-None] | `[1, null]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[False-2] | `[1, "2"]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[False-bad2] | `[1, []]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[False-bad3] | `[1, {}]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[True-None] | `[null, 1]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[True-2] | `["2", 1]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[True-bad2] | `[[], 1]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 追加 test_reject_non_numeric[True-bad3] | `[{}, 1]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+| 公开 test_integers | `[2, 3]` | 5 | 5 | 5 | 否→否 | 通过→通过 |
+| 公开 test_negative_integers | `[-2, 1]` | -1 | -1 | -1 | 否→否 | 通过→通过 |
+| 公开 test_float_inputs | `[1.5, 2.25]` | 3.75 | TypeError | 3.75 | 否→否 | 失败→通过 |
+| 公开 test_mixed_inputs | `[1, 2.5]` | 3.5 | TypeError | 3.5 | 否→否 | 失败→通过 |
+| 公开 test_rejects_text | `["1", 2]` | TypeError | TypeError | TypeError | 否→否 | 通过→通过 |
+
+非法输入的 TypeError 是预期行为，因此这 9 项（8 项追加 + 1 项公开）抛异常仍算通过。失败的 9 项全部是应支持的浮点数组合：7 项追加、2 项公开。其余 20 项原本通过且继续通过，不能把“没有抛异常”作为所有用例的统一成功标准。
+
+| 汇总指标 | 原基准 / 修复前 | 原 Patch 应用后 |
+| --- | ---: | ---: |
+| 相同测试集用例数 | 29 | 29 |
+| 通过 | 20 | 29 |
+| 失败 | 9 | 0 |
+| pytest 退出码 | 1 | 0 |
+| 原有通过项保留 | 20 | 20 |
+| 新增失败 / 缺失用例 | — | 0 / 0 |
+
+[逐项补跑数据](https://github.com/xiaoyumuxi/AgenticFix/blob/b31898692df1ee508297b65a8033ab914b814986/docs/iteration-evidence/WIKI-DATA-COMPARISON/calculator-observations.json) · [补跑程序](https://github.com/xiaoyumuxi/AgenticFix/blob/b31898692df1ee508297b65a8033ab914b814986/docs/iteration-evidence/WIKI-DATA-COMPARISON/calculator_replay.py)。
+
 ### 数据和可追溯范围
 
 - [六次请求的原始用量与工具动作摘要](https://github.com/xiaoyumuxi/AgenticFix/blob/bf995b0b31dd1db6d5c33fa5258b88d053a24232/docs/iteration-evidence/RUN-20260914-001/request-breakdown.json)
@@ -85,6 +138,4 @@ Agent commit 和目标 base_commit 不是同一个东西。后者属于临时生
 
 ## 本页修订说明
 
-本版补充了旧字节码问题的发现过程、六组因果对照、为什么选择当前修复、DeepSeek 的逐轮用量和测试组成。之前的简版和证据保留在 Git 历史中。
-
-后续 Wiki 记录按 AGENTS.md 执行：关键数据写进正文，并解释这些数据如何支持判断。链接用于复核，不能代替分析。未发布前保持“Wiki 待发布”状态。
+本次直接展开 29 个用例的输入、预期、前后实际值、输入变化与状态，并补齐原六次请求的耗时。历史汇总和原始证据保留；服务实际模型标识、未采集配置与计费信息仍标为缺失，不根据后续运行倒填。原页遗留的“Wiki 待发布”和旧字节码章节修订说明已纠正，本页只记录 Calculator。
