@@ -10,3 +10,6 @@ Welcome to the AgenticFix wiki!
 - [AgenticFix‐6：区间合并的四处边界问题，DeepSeek一次修改修好了哪些？](https://github.com/xiaoyumuxi/AgenticFix/wiki/AgenticFix%E2%80%906%EF%BC%9A%E5%8C%BA%E9%97%B4%E5%90%88%E5%B9%B6%E7%9A%84%E5%9B%9B%E5%A4%84%E8%BE%B9%E7%95%8C%E9%97%AE%E9%A2%98%EF%BC%8CDeepSeek%E4%B8%80%E6%AC%A1%E4%BF%AE%E6%94%B9%E4%BF%AE%E5%A5%BD%E4%BA%86%E5%93%AA%E4%BA%9B%EF%BC%9F)
 
 每篇保留问题发现、原始数据、排查依据、修改原因、前后验证和固定版本证据。同一问题的后续进展追加在原页。
+
+- [AgenticFix‐7：Docker没有启动时如何留证，环境构建如何验收？](https://github.com/xiaoyumuxi/AgenticFix/wiki/AgenticFix%E2%80%907%EF%BC%9ADocker%E6%B2%A1%E6%9C%89%E5%90%AF%E5%8A%A8%E6%97%B6%E5%A6%82%E4%BD%95%E7%95%99%E8%AF%81%EF%BC%8C%E7%8E%AF%E5%A2%83%E6%9E%84%E5%BB%BA%E5%A6%82%E4%BD%95%E9%AA%8C%E6%94%B6%EF%BC%9F)
+- [AgenticFix‐8：Patch通过729项验证，为什么三轮仍然没有完成任务？](https://github.com/xiaoyumuxi/AgenticFix/wiki/AgenticFix%E2%80%908%EF%BC%9APatch%E9%80%9A%E8%BF%87729%E9%A1%B9%E9%AA%8C%E8%AF%81%EF%BC%8C%E4%B8%BA%E4%BB%80%E4%B9%88%E4%B8%89%E8%BD%AE%E4%BB%8D%E7%84%B6%E6%B2%A1%E6%9C%89%E5%AE%8C%E6%88%90%E4%BB%BB%E5%8A%A1%EF%BC%9F)
